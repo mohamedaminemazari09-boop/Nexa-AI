@@ -64,7 +64,7 @@ async def generate_reply(history: list[dict], user_role: str = "user", image_dat
     lowered = latest_user_text.lower()
     search_markers = (
         "ابحث في الإنترنت", "ابحث في الانترنت", "ابحث على الإنترنت", "ابحث على الانترنت",
-        "ابحث الآن", "آخر الأخبار", "اخر الاخبار", "حاليا", "حالياً", "آخر تحديث",
+        "ابحث الآن", "ابحث", "آخر الأخبار", "اخر الاخبار", "حاليا", "حالياً", "آخر تحديث",
         "اخر تحديث", "سعر اليوم", "search the web", "search online", "latest news",
         "current price", "right now", "latest", "today", "اليوم"
     )
@@ -72,7 +72,7 @@ async def generate_reply(history: list[dict], user_role: str = "user", image_dat
     if should_search and latest_user_text:
         import re
         query = re.sub(
-            r"(?i)ابحث في الإنترنت|ابحث في الانترنت|ابحث على الإنترنت|ابحث على الانترنت|ابحث الآن|search the web|search online",
+            r"(?i)ابحث في الإنترنت|ابحث في الانترنت|ابحث على الإنترنت|ابحث على الانترنت|ابحث الآن|ابحث عن|ابحث|search the web|search online",
             " ", latest_user_text
         ).strip()
         try:
