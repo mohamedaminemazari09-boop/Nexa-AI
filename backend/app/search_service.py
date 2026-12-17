@@ -8,6 +8,7 @@ class _DuckDuckGoParser(HTMLParser):
         self.items = []
         self.current = None
         self.capture = None
+        self.last_item = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -15,20 +16,23 @@ class _DuckDuckGoParser(HTMLParser):
         if tag == "a" and "result__a" in classes:
             self.current = {"title": "", "url": attrs.get("href", ""), "snippet": ""}
             self.capture = "title"
-        elif self.current is not None and "result__snippet" in classes:
+        elif self.last_item is not None and "result__snippet" in classes:
             self.capture = "snippet"
 
     def handle_endtag(self, tag):
         if tag == "a" and self.capture == "title" and self.current is not None:
             self.capture = None
             self.items.append(self.current)
+            self.last_item = self.current
             self.current = None
         elif self.capture == "snippet" and tag in ("a", "div", "td"):
             self.capture = None
 
     def handle_data(self, data):
-        if self.current is not None and self.capture in ("title", "snippet"):
-            self.current[self.capture] += data
+        if self.capture == "title" and self.current is not None:
+            self.current["title"] += data
+        elif self.capture == "snippet" and self.last_item is not None:
+            self.last_item["snippet"] += data
 
 def _clean_url(value: str) -> str:
     if value.startswith("//"):
