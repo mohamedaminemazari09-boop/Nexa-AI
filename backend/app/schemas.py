@@ -54,10 +54,14 @@ class MessageIn(BaseModel):
     @classmethod
     def validate_file_name(cls, value):
         if value is not None:
-            import re
-            if not re.fullmatch(r"[A-Za-z0-9 _.-]{1,180}", value) or "." not in value:
+            # Keep Unicode names (including Arabic), but reject paths and control characters.
+            if not value.strip() or len(value) > 180 or any(
+                ord(char) < 32 or char in "/\\\\:" for char in value
+            ):
                 raise ValueError("Invalid file name.")
-            if value.rsplit(".", 1)[-1].lower() not in {"txt", "md", "csv", "json", "xml", "pdf", "docx", "xlsx"}:
+            if "." not in value or value.rsplit(".", 1)[-1].lower() not in {
+                "txt", "md", "csv", "json", "xml", "pdf", "docx", "xlsx"
+            }:
                 raise ValueError("Unsupported file extension.")
         return value
 
