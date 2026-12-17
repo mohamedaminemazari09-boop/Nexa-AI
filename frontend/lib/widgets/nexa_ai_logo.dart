@@ -40,9 +40,9 @@ class _NexaAILogoPainter extends CustomPainter {
       );
     }
 
-    final paint = Paint()
+    final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.2
+      ..strokeWidth = 5.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..shader = const LinearGradient(
@@ -55,21 +55,21 @@ class _NexaAILogoPainter extends CustomPainter {
           Color(0xFF9855E8),
         ],
         stops: [0, .38, .72, 1],
-      ).createShader(const Rect.fromLTWH(12, 12, 76, 76));
+      ).createShader(const Rect.fromLTWH(10, 10, 80, 80));
 
-    // Six rounded, interwoven-looking arms form a balanced knot.
-    final arm = Path()
-      ..moveTo(0, -35)
-      ..cubicTo(15, -35, 25, -23, 18, -11)
-      ..cubicTo(13, -3, 5, -2, 0, 0)
-      ..cubicTo(-5, 2, -13, 3, -18, 11)
-      ..cubicTo(-25, 23, -15, 35, 0, 35);
+    // Six curved interlocking loops, arranged as a compact woven knot.
+    final loop = Path()
+      ..moveTo(0, -34)
+      ..cubicTo(13, -34, 22, -25, 22, -13)
+      ..cubicTo(22, -5, 15, 0, 7, 4)
+      ..cubicTo(0, 8, -5, 14, -5, 22)
+      ..cubicTo(-5, 31, 2, 36, 10, 36);
 
     for (var i = 0; i < 6; i++) {
       canvas.save();
       canvas.translate(50, 50);
       canvas.rotate(i * math.pi / 3);
-      canvas.drawPath(arm, paint);
+      canvas.drawPath(loop, stroke);
       canvas.restore();
     }
 
