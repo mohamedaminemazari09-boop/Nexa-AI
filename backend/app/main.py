@@ -133,14 +133,15 @@ async def get_messages(conversation_id: int, user: User = Depends(current_user),
 @app.post("/api/conversations/{conversation_id}/messages", response_model=list[MessageOut])
 async def send_message(conversation_id: int, data: MessageIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     conversation = await owned_conversation(conversation_id, user, db)
-    user_message = Message(conversation_id=conversation_id, role="user", content=data.content.strip())
+    user_text = data.content.strip() + (" [صورة مرفقة]" if data.image_data_url else "")
+    user_message = Message(conversation_id=conversation_id, role="user", content=user_text)
     db.add(user_message)
     await db.flush()
     result = await db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(desc(Message.created_at)).limit(30))
     recent = list(result.all())
     history = [{"role": m.role, "content": m.content} for m in reversed(recent)]
     try:
-        answer = await generate_reply(history, user_role=user.role)
+        answer = await generate_reply(history, user_role=user.role, image_data_url=data.image_data_url)
     except HTTPException:
         await db.rollback()
         raise
