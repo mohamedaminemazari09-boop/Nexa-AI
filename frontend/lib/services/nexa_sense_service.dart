@@ -90,7 +90,7 @@ class NexaSenseService {
       best = math.min(best, math.sqrt(distance / current.length));
     }
     // A similarity score for feedback only, not an identity decision.
-    return (100 / (1 + best)).clamp(0.0, 100.0);
+    return (100 / (1 + best)).clamp(0.0, 100.0).toDouble();
   }
 
   Future<void> clearTraining() => _storage.delete(key: _storageKey);
