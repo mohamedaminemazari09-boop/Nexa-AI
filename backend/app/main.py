@@ -12,7 +12,8 @@ from .family_models import FamilyMember
 from .schemas import RegisterIn, LoginIn, TokenOut, UserOut, ConversationOut, ConversationRenameIn, MessageIn, MessageOut, MemoryIn, MemoryOut
 from .family_schemas import FamilyMemberIn, FamilyMemberOut
 from .security import hash_password, verify_password, create_access_token, decode_access_token
-from .ai_service import generate_reply\nfrom .file_service import extract_file_text
+from .ai_service import generate_reply
+from .file_service import extract_file_text
 
 app = FastAPI(title="Nexa AI API", version="0.7.4")
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
@@ -133,7 +134,8 @@ async def get_messages(conversation_id: int, user: User = Depends(current_user),
 @app.post("/api/conversations/{conversation_id}/messages", response_model=list[MessageOut])
 async def send_message(conversation_id: int, data: MessageIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
     conversation = await owned_conversation(conversation_id, user, db)
-    extracted_file = extract_file_text(data.file_data_url, data.file_name)\n    user_text = data.content.strip() + (" [صورة مرفقة]" if data.image_data_url else "") + (f"\\n\\nمحتوى الملف ({data.file_name}):\\n{extracted_file}" if extracted_file else "")
+    extracted_file = extract_file_text(data.file_data_url, data.file_name)
+    user_text = data.content.strip() + (" [صورة مرفقة]" if data.image_data_url else "") + (f"\n\nمحتوى الملف ({data.file_name}):\n{extracted_file}" if extracted_file else "")
     user_message = Message(conversation_id=conversation_id, role="user", content=user_text)
     db.add(user_message)
     await db.flush()
