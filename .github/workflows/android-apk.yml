@@ -21,18 +21,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Check production API URL
-        env:
-          NEXAAI_API_URL: ${{ vars.NEXAAI_API_URL }}
-        run: |
-          if [ -z "$NEXAAI_API_URL" ]; then
-            echo 'Missing repository variable NEXAAI_API_URL.'
-            exit 1
-          fi
-          case "$NEXAAI_API_URL" in
-            https://*) ;;
-            *) echo 'NEXAAI_API_URL must start with https://'; exit 1 ;;
-          esac
       - name: Generate Android project files
         working-directory: frontend
         run: flutter create . --platforms=android --org com.nexa_ai --project-name nexa_ai
@@ -41,9 +29,7 @@ jobs:
         run: flutter pub get
       - name: Build release APK
         working-directory: frontend
-        env:
-          NEXAAI_API_URL: ${{ vars.NEXAAI_API_URL }}
-        run: flutter build apk --release --dart-define=NexaAI_API_URL="$NEXAAI_API_URL"
+        run: flutter build apk --release --dart-define=NexaAI_API_URL="https://nexaai-api-is7e.onrender.com"
       - uses: actions/upload-artifact@v4
         with:
           name: Nexa-AI-android-release
