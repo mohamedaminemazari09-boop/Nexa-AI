@@ -5,6 +5,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:flutter_tts/flutter_tts.dart';
 import '../../services/api_client.dart';
 import '../memory/memory_screen.dart';
 import '../auth/auth_screen.dart';
@@ -21,6 +23,9 @@ class _ChatScreenState extends State<ChatScreen> {
   final storage = const FlutterSecureStorage();
   final input = TextEditingController();
   final picker = ImagePicker();
+  final speech = stt.SpeechToText();
+  final tts = FlutterTts();
+  bool speechReady = false, listening = false;
   final messages = <Map<String, dynamic>>[];
   int? conversationId;
   bool busy = false, loading = true;
@@ -30,6 +35,44 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void initState() { super.initState(); _restoreLatestConversation(); }
+
+  Future<void> toggleListening() async {
+    if (listening) {
+      await speech.stop();
+      if (mounted) setState(() => listening = false);
+      return;
+    }
+    try {
+      speechReady = await speech.initialize(
+        onStatus: (status) { if (mounted) setState(() => listening = speech.isListening); },
+        onError: (error) { if (mounted) setState(() { listening = false; this.error = 'تعذر التعرف على الصوت: ${error.errorMsg}'; }); },
+      );
+      if (!speechReady) {
+        if (mounted) setState(() => error = 'التعرف على الصوت غير متاح. تحقق من إذن الميكروفون وخدمة الصوت في الهاتف.');
+        return;
+      }
+      await speech.listen(onResult: (result) {
+        if (!mounted) return;
+        setState(() {
+          input.text = result.recognizedWords;
+          input.selection = TextSelection.collapsed(offset: input.text.length);
+          listening = speech.isListening;
+        });
+      });
+      if (mounted) setState(() { listening = speech.isListening; error = null; });
+    } catch (e) {
+      if (mounted) setState(() { listening = false; error = 'تعذر تشغيل الميكروفون: $e'; });
+    }
+  }
+
+  Future<void> speakMessage(String value) async {
+    try {
+      await tts.stop();
+      await tts.speak(value);
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر تشغيل القراءة الصوتية: $e');
+    }
+  }
   Future<String> _token() async => (await storage.read(key: 'access_token')) ?? '';
 
   Future<void> _restoreLatestConversation() async {
@@ -133,7 +176,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   @override
-  void dispose() { input.dispose(); super.dispose(); }
+  void dispose() { speech.stop(); tts.stop(); input.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -178,7 +221,13 @@ class _ChatScreenState extends State<ChatScreen> {
                       color: isUser ? Theme.of(context).colorScheme.primaryContainer
                         : Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(16)),
-                    child: SelectableText('${message['content']}'),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SelectableText('${message['content']}'),
+                      if (!isUser) Align(alignment: AlignmentDirectional.centerEnd,
+                        child: IconButton(tooltip: 'استمع إلى الرد', visualDensity: VisualDensity.compact,
+                          onPressed: () => speakMessage(message['content']?.toString() ?? ''),
+                          icon: const Icon(Icons.volume_up_outlined, size: 20))),
+                    ]),
                   ),
                 );
               })),
@@ -201,6 +250,10 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
         child: Row(children: [
           IconButton(tooltip: 'إرفاق ملف', onPressed: busy || loading ? null : chooseFile, icon: const Icon(Icons.attach_file)),
+          IconButton(tooltip: listening ? 'إيقاف الاستماع' : 'تحدث',
+            onPressed: busy || loading ? null : toggleListening,
+            color: listening ? Theme.of(context).colorScheme.error : null,
+            icon: Icon(listening ? Icons.mic : Icons.mic_none)),
           IconButton(tooltip: 'إرفاق صورة', onPressed: busy || loading ? null : chooseImage,
             icon: const Icon(Icons.image_outlined)),
           Expanded(child: TextField(controller: input, minLines: 1, maxLines: 5,
