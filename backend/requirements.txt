@@ -10,4 +10,5 @@ PyJWT==2.10.1
 email-validator==2.2.0
 openai==1.78.1
 aiofiles==24.1.0
-aiosqlite==0.21.0\npypdf==5.4.0\npython-docx==1.1.2\nopenpyxl==3.1.5\n
+aiosqlite==0.21.0
+pypdf==5.4.0\npython-docx==1.1.2\nopenpyxl==3.1.5
