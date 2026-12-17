@@ -8,7 +8,9 @@ import jwt
 from .config import settings
 from .db import Base, engine, get_db
 from .models import User, Conversation, Message, UserMemory, utcnow
+from .family_models import FamilyMember
 from .schemas import RegisterIn, LoginIn, TokenOut, UserOut, ConversationOut, ConversationRenameIn, MessageIn, MessageOut, MemoryIn, MemoryOut
+from .family_schemas import FamilyMemberIn, FamilyMemberOut
 from .security import hash_password, verify_password, create_access_token, decode_access_token
 from .ai_service import generate_reply
 
@@ -42,6 +44,37 @@ async def current_user(credentials: HTTPAuthorizationCredentials | None = Depend
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="Account unavailable")
     return user
+
+@app.get("/api/family-members", response_model=list[FamilyMemberOut])
+async def list_family_members(user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    result = await db.scalars(
+        select(FamilyMember).where(FamilyMember.owner_user_id == user.id).order_by(FamilyMember.id)
+    )
+    return list(result.all())
+
+@app.post("/api/family-members", response_model=FamilyMemberOut, status_code=201)
+async def create_family_member(data: FamilyMemberIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    item = FamilyMember(
+        owner_user_id=user.id,
+        name=data.name.strip(),
+        relationship_to_owner=data.relationship_to_owner.strip(),
+        age_years=data.age_years,
+    )
+    db.add(item)
+    await db.commit()
+    await db.refresh(item)
+    return item
+
+@app.delete("/api/family-members/{member_id}", status_code=204)
+async def delete_family_member(member_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_db)):
+    item = await db.scalar(
+        select(FamilyMember).where(FamilyMember.id == member_id, FamilyMember.owner_user_id == user.id)
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Family member not found")
+    await db.delete(item)
+    await db.commit()
+
 
 @app.post("/api/auth/register", response_model=TokenOut, status_code=201)
 async def register(data: RegisterIn, db: AsyncSession = Depends(get_db)):
