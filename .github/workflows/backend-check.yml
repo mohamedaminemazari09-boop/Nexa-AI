@@ -32,3 +32,9 @@ jobs:
         env:
           APP_ENV: development
         run: python -c "from app.main import app; print(app.title, app.version)"
+      - name: Verify database migrations
+        working-directory: backend
+        env:
+          APP_ENV: development
+          DATABASE_URL: sqlite:///./migration_test.db
+        run: alembic upgrade head && alembic downgrade base
