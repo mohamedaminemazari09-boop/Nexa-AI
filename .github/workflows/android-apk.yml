@@ -70,7 +70,7 @@ jobs:
           for path in cache.glob("*/android/build.gradle*"):
               content = path.read_text()
               updated = content.replace("flutter.compileSdkVersion", "36")
-              updated = re.sub(r"(compileSdkVersion\\s+|compileSdk\\s*=\\s*)34\\b", r"\\g<1>36", updated)
+              updated = re.sub(r"(compileSdkVersion\s+|compileSdk\s*=\s*)(?:3[0-5])\b", r"\g<1>36", updated)
               if updated != content:
                   path.write_text(updated)
                   changed.append(str(path))
