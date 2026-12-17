@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 class RegisterIn(BaseModel):
     email: EmailStr
@@ -32,6 +32,14 @@ class ConversationRenameIn(BaseModel):
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=12000)
+    image_data_url: str | None = Field(default=None, max_length=8_500_000)
+
+    @field_validator("image_data_url")
+    @classmethod
+    def validate_image_data_url(cls, value):
+        if value is not None and not value.startswith(("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
+            raise ValueError("Only JPEG, PNG, and WebP images are supported.")
+        return value
 
 class MessageOut(BaseModel):
     id: int
