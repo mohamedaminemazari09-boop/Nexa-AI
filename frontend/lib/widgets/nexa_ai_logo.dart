@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class NexaAILogo extends StatelessWidget {
@@ -7,7 +8,8 @@ class NexaAILogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: size, height: size,
+    width: size,
+    height: size,
     child: CustomPaint(painter: _NexaAILogoPainter(background: background)),
   );
 }
@@ -18,41 +20,63 @@ class _NexaAILogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 100;
-    canvas.save(); canvas.scale(s, s);
+    final scale = size.width / 100;
+    canvas.save();
+    canvas.scale(scale, scale);
+
     if (background) {
-      final bg = Paint()..shader = const LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xFF111B31), Color(0xFF211638)],
-      ).createShader(const Rect.fromLTWH(0, 0, 100, 100));
-      canvas.drawRRect(RRect.fromRectAndRadius(
-        const Rect.fromLTWH(1, 1, 98, 98), const Radius.circular(27)), bg);
+      final bg = Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF111B31), Color(0xFF211638)],
+        ).createShader(const Rect.fromLTWH(0, 0, 100, 100));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(1, 1, 98, 98),
+          const Radius.circular(27),
+        ),
+        bg,
+      );
     }
-    final shader = const LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF2878FF), Color(0xFF536BFF), Color(0xFF7657F5), Color(0xFF9855E8)],
-      stops: [0, .38, .72, 1],
-    ).createShader(const Rect.fromLTWH(12, 12, 76, 76));
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 5.2
-      ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round..shader = shader;
-    final a = Path()..moveTo(50, 13)..cubicTo(62, 7, 76, 16, 76, 29)
-      ..lineTo(76, 42)..cubicTo(76, 50, 67, 55, 60, 51)
-      ..lineTo(39, 39)..cubicTo(31, 34, 31, 23, 39, 18)..cubicTo(42, 16, 46, 14, 50, 13);
-    final b = Path()..moveTo(84, 43)..cubicTo(91, 55, 83, 70, 70, 73)
-      ..lineTo(58, 76)..cubicTo(50, 78, 43, 72, 45, 64)
-      ..lineTo(51, 40)..cubicTo(53, 31, 64, 27, 71, 33)..cubicTo(77, 36, 81, 39, 84, 43);
-    final c = Path()..moveTo(50, 87)..cubicTo(38, 93, 24, 84, 24, 71)
-      ..lineTo(24, 58)..cubicTo(24, 50, 33, 45, 40, 49)
-      ..lineTo(61, 61)..cubicTo(69, 66, 69, 77, 61, 82)..cubicTo(58, 84, 54, 86, 50, 87);
-    final d = Path()..moveTo(16, 57)..cubicTo(9, 45, 17, 30, 30, 27)
-      ..lineTo(42, 24)..cubicTo(50, 22, 57, 28, 55, 36)
-      ..lineTo(49, 60)..cubicTo(47, 69, 36, 73, 29, 67)..cubicTo(23, 64, 19, 61, 16, 57);
-    canvas.drawPath(a, paint); canvas.drawPath(b, paint);
-    canvas.drawPath(c, paint); canvas.drawPath(d, paint);
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFF2878FF),
+          Color(0xFF536BFF),
+          Color(0xFF7657F5),
+          Color(0xFF9855E8),
+        ],
+        stops: [0, .38, .72, 1],
+      ).createShader(const Rect.fromLTWH(12, 12, 76, 76));
+
+    // Six rounded, interwoven-looking arms form a balanced knot.
+    final arm = Path()
+      ..moveTo(0, -35)
+      ..cubicTo(15, -35, 25, -23, 18, -11)
+      ..cubicTo(13, -3, 5, -2, 0, 0)
+      ..cubicTo(-5, 2, -13, 3, -18, 11)
+      ..cubicTo(-25, 23, -15, 35, 0, 35);
+
+    for (var i = 0; i < 6; i++) {
+      canvas.save();
+      canvas.translate(50, 50);
+      canvas.rotate(i * math.pi / 3);
+      canvas.drawPath(arm, paint);
+      canvas.restore();
+    }
+
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _NexaAILogoPainter oldDelegate) =>
-    background != oldDelegate.background;
+      background != oldDelegate.background;
 }
