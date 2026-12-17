@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import '../../services/api_client.dart';
 import '../memory/memory_screen.dart';
 import '../auth/auth_screen.dart';
@@ -16,10 +18,12 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final storage = const FlutterSecureStorage();
   final input = TextEditingController();
+  final picker = ImagePicker();
   final messages = <Map<String, dynamic>>[];
   int? conversationId;
   bool busy = false, loading = true;
   String? error;
+  XFile? selectedImage;
 
   @override
   void initState() { super.initState(); _restoreLatestConversation(); }
@@ -54,22 +58,41 @@ class _ChatScreenState extends State<ChatScreen> {
     conversationId = (jsonDecode(response.body) as Map<String, dynamic>)['id'] as int;
   }
 
+  Future<void> chooseImage() async {
+    if (busy) return;
+    try {
+      final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 75, maxWidth: 1600);
+      if (file != null && mounted) setState(() => selectedImage = file);
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر اختيار الصورة: $e');
+    }
+  }
+
   Future<void> send() async {
-    final content = input.text.trim();
-    if (content.isEmpty || busy) return;
+    final content = input.text.trim().isEmpty ? 'حلّل هذه الصورة واشرح ما يظهر فيها.' : input.text.trim();
+    if ((input.text.trim().isEmpty && selectedImage == null) || busy) return;
+    final imageToSend = selectedImage;
     setState(() {
       busy = true; error = null;
-      messages.add({'role': 'user', 'content': content});
+      messages.add({'role': 'user', 'content': content + (imageToSend != null ? ' 📷' : '')});
+      selectedImage = null;
     });
     input.clear();
     try {
       final token = await _token();
       await _ensureConversation(token);
+      String? imageDataUrl;
+      if (imageToSend != null) {
+        final bytes = await File(imageToSend.path).readAsBytes();
+        final extension = imageToSend.name.toLowerCase().split('.').last;
+        final mime = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
+        imageDataUrl = 'data:$mime;base64,${base64Encode(bytes)}';
+      }
       final response = await http.post(
         Uri.parse('${ApiClient.baseUrl}/api/conversations/$conversationId/messages'),
         headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-        body: jsonEncode({'content': content}),
-      ).timeout(const Duration(seconds: 60));
+        body: jsonEncode({'content': content, if (imageDataUrl != null) 'image_data_url': imageDataUrl}),
+      ).timeout(const Duration(seconds: 70));
       if (response.statusCode != 200) {
         dynamic detail;
         try { detail = (jsonDecode(response.body) as Map)['detail']; } catch (_) {}
@@ -77,12 +100,12 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       final items = jsonDecode(response.body) as List<dynamic>;
       if (mounted) setState(() {
-        messages.removeWhere((m) => m['role'] == 'user' && m['content'] == content);
+        messages.removeWhere((m) => m['role'] == 'user' && (m['content'] == content || m['content'] == content + ' 📷'));
         messages.addAll(items.cast<Map<String, dynamic>>());
       });
     } catch (e) {
       if (mounted) setState(() {
-        messages.removeWhere((m) => m['role'] == 'user' && m['content'] == content);
+        messages.removeWhere((m) => m['role'] == 'user' && (m['content'] == content || m['content'] == content + ' 📷'));
         error = 'تعذر إرسال الرسالة: $e';
       });
     } finally {
@@ -98,7 +121,7 @@ class _ChatScreenState extends State<ChatScreen> {
     appBar: AppBar(title: const Text('Nexa AI'), actions: [
       IconButton(tooltip: 'محادثة جديدة', icon: const Icon(Icons.add_comment_outlined),
         onPressed: busy ? null : () => setState(() {
-          conversationId = null; messages.clear(); error = null;
+          conversationId = null; messages.clear(); error = null; selectedImage = null;
         })),
       IconButton(tooltip: 'الإحساس الذكي', icon: const Icon(Icons.sensors_rounded),
         onPressed: () => Navigator.of(context).push(
@@ -118,7 +141,7 @@ class _ChatScreenState extends State<ChatScreen> {
       Expanded(child: loading
         ? const Center(child: CircularProgressIndicator())
         : messages.isEmpty
-          ? const Center(child: Text('مرحباً بك في Nexa AI\nابدأ محادثة جديدة', textAlign: TextAlign.center))
+          ? const Center(child: Text('مرحباً بك في Nexa AI\nاكتب رسالة أو أرفق صورة للبدء', textAlign: TextAlign.center))
           : ListView.builder(
               padding: const EdgeInsets.all(16), itemCount: messages.length,
               itemBuilder: (context, index) {
@@ -137,16 +160,26 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 );
               })),
+      if (selectedImage != null) Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          const Icon(Icons.image_outlined),
+          Expanded(child: Text(selectedImage!.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          IconButton(onPressed: () => setState(() => selectedImage = null), icon: const Icon(Icons.close)),
+        ]),
+      ),
       if (error != null) Padding(padding: const EdgeInsets.all(8),
         child: Text(error!, style: const TextStyle(color: Colors.redAccent))),
       if (busy) const LinearProgressIndicator(),
       SafeArea(child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
         child: Row(children: [
+          IconButton(tooltip: 'إرفاق صورة', onPressed: busy || loading ? null : chooseImage,
+            icon: const Icon(Icons.image_outlined)),
           Expanded(child: TextField(controller: input, minLines: 1, maxLines: 5,
             onSubmitted: (_) => send(),
             decoration: const InputDecoration(hintText: 'اكتب رسالتك…', border: OutlineInputBorder()))),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           IconButton.filled(onPressed: busy || loading ? null : send, icon: const Icon(Icons.send)),
         ]),
       )),
