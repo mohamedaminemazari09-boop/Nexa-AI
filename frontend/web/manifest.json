@@ -1,0 +1,9 @@
+{
+  "name": "Nexa AI",
+  "short_name": "Nexa AI",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
+  "description": "Nexa AI assistant"
+}
