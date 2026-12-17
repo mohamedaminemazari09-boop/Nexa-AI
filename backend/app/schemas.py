@@ -32,7 +32,7 @@ class ConversationRenameIn(BaseModel):
 
 class MessageIn(BaseModel):
     content: str = Field(min_length=1, max_length=12000)
-    image_data_url: str | None = Field(default=None, max_length=8_500_000)
+    image_data_url: str | None = Field(default=None, max_length=8_500_000)\n    file_data_url: str | None = Field(default=None, max_length=7_000_000)\n    file_name: str | None = Field(default=None, max_length=180)
 
     @field_validator("image_data_url")
     @classmethod
