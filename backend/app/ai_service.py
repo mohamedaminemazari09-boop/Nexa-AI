@@ -66,7 +66,7 @@ async def generate_reply(history: list[dict], user_role: str = "user", image_dat
         "ابحث في الإنترنت", "ابحث في الانترنت", "ابحث على الإنترنت", "ابحث على الانترنت",
         "ابحث الآن", "آخر الأخبار", "اخر الاخبار", "حاليا", "حالياً", "آخر تحديث",
         "اخر تحديث", "سعر اليوم", "search the web", "search online", "latest news",
-        "current price", "right now", "latest"
+        "current price", "right now", "latest", "today", "اليوم"
     )
     should_search = any(marker in lowered for marker in search_markers)
     if should_search and latest_user_text:
