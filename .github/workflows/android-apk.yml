@@ -44,28 +44,28 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          path = Path("android/build.gradle")
+          path = Path("android/build.gradle.kts")
+          if not path.exists():
+              raise SystemExit("Generated Android root Gradle Kotlin file was not found")
           content = path.read_text()
-          marker = 'tasks.register("clean"'
           block = """
           subprojects {
-              afterEvaluate { project ->
-                  def androidExtension = project.extensions.findByName("android")
+              subproject ->
+              subproject.afterEvaluate {
+                  val androidExtension = subproject.extensions.findByName("android")
                   if (androidExtension != null) {
-                      androidExtension.compileSdkVersion(36)
+                      val setter = androidExtension.javaClass.methods.firstOrNull {
+                          it.name == "compileSdkVersion" &&
+                          it.parameterCount == 1 &&
+                          it.parameterTypes[0] == Int::class.javaPrimitiveType
+                      }
+                      setter?.invoke(androidExtension, 36)
                   }
               }
           }
-
           """
-          if "androidExtension.compileSdkVersion(36)" not in content:
-              if marker in content:
-                  content = content.replace(marker, block + marker, 1)
-              else:
-                  content += "\n" + block
-              path.write_text(content)
-          if "androidExtension.compileSdkVersion(36)" not in path.read_text():
-              raise SystemExit("Could not apply compile SDK override to Android subprojects")
+          if "setter?.invoke(androidExtension, 36)" not in content:
+              path.write_text(content + "\\n" + block)
           PY
       - name: Configure microphone permission
         working-directory: frontend
