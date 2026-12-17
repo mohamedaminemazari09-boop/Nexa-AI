@@ -12,7 +12,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 def migration_url():
-    return normalize_database_url(settings.database_url).replace('+asyncpg', '+psycopg')
+    return normalize_database_url(settings.database_url).replace('+asyncpg', '+psycopg').replace('+aiosqlite', '')
 
 def run_migrations_offline():
     context.configure(url=migration_url(), target_metadata=target_metadata, literal_binds=True,
