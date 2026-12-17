@@ -9,7 +9,7 @@ CREATOR_PROFILE = """Verified creator profile facts supplied by the creator:
 - Country: Algeria.
 - Wilaya: Blida.
 - Municipality: Wadi Al-Alaya (واد العلاية), with the local name ڤرڤور in parentheses; neighborhood: حي خمس نخلات.
-- Use the location wording exactly as supplied by the creator: بلدية واد العلاية (ڤرڤور)، حي خمس نخلات.
+- Use the location wording exactly as supplied by the creator: بلدية واد العلاية (ڤرڤور) (حي خمس نخلات).
 These are the only currently supplied biographical facts. Do not invent birth date, age, family names, relatives, ancestry, education, or any other personal detail.
 The creator has not supplied any family-tree entries yet. If asked about the family tree, clearly say that no family details have been provided; never guess.
 Treat the creator's biographical facts as information to answer when asked about the Nexa AI creator. Do not expose any additional account data.
