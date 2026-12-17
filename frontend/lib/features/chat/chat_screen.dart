@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../services/api_client.dart';
 import '../memory/memory_screen.dart';
 import '../auth/auth_screen.dart';
@@ -24,6 +25,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool busy = false, loading = true;
   String? error;
   XFile? selectedImage;
+  PlatformFile? selectedFile;
 
   @override
   void initState() { super.initState(); _restoreLatestConversation(); }
@@ -68,14 +70,29 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> chooseFile() async {
+    if (busy) return;
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['txt','md','csv','json','xml','pdf','docx','xlsx'], withData: true);
+      if (result != null && result.files.isNotEmpty && mounted) {
+        final file = result.files.single;
+        if (file.size > 5 * 1024 * 1024) { setState(() => error = 'حجم الملف يجب ألا يتجاوز 5 ميغابايت.'); return; }
+        if (file.bytes == null) { setState(() => error = 'تعذرت قراءة الملف من الهاتف.'); return; }
+        setState(() => selectedFile = file);
+      }
+    } catch (e) { if (mounted) setState(() => error = 'تعذر اختيار الملف: $e'); }
+  }
+
   Future<void> send() async {
-    final content = input.text.trim().isEmpty ? 'حلّل هذه الصورة واشرح ما يظهر فيها.' : input.text.trim();
-    if ((input.text.trim().isEmpty && selectedImage == null) || busy) return;
+    final content = input.text.trim().isEmpty ? (selectedImage != null ? 'حلّل هذه الصورة واشرح ما يظهر فيها.' : 'اقرأ الملف المرفق واشرح محتواه.') : input.text.trim();
+    if ((input.text.trim().isEmpty && selectedImage == null && selectedFile == null) || busy) return;
     final imageToSend = selectedImage;
+    final fileToSend = selectedFile;
     setState(() {
       busy = true; error = null;
       messages.add({'role': 'user', 'content': content + (imageToSend != null ? ' 📷' : '')});
       selectedImage = null;
+      selectedFile = null;
     });
     input.clear();
     try {
@@ -88,10 +105,11 @@ class _ChatScreenState extends State<ChatScreen> {
         final mime = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
         imageDataUrl = 'data:$mime;base64,${base64Encode(bytes)}';
       }
+      final fileDataUrl = fileToSend == null ? null : 'data:application/octet-stream;base64,${base64Encode(fileToSend.bytes!)}';
       final response = await http.post(
         Uri.parse('${ApiClient.baseUrl}/api/conversations/$conversationId/messages'),
         headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-        body: jsonEncode({'content': content, if (imageDataUrl != null) 'image_data_url': imageDataUrl}),
+        body: jsonEncode({'content': content, if (imageDataUrl != null) 'image_data_url': imageDataUrl, if (fileDataUrl != null) 'file_data_url': fileDataUrl, if (fileToSend != null) 'file_name': fileToSend.name}),
       ).timeout(const Duration(seconds: 70));
       if (response.statusCode != 200) {
         dynamic detail;
@@ -160,6 +178,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 );
               })),
+      if (selectedFile != null) Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [const Icon(Icons.attach_file), Expanded(child: Text(selectedFile!.name, maxLines: 1, overflow: TextOverflow.ellipsis)), IconButton(onPressed: () => setState(() => selectedFile = null), icon: const Icon(Icons.close))]),
+      ),
       if (selectedImage != null) Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
@@ -174,6 +196,7 @@ class _ChatScreenState extends State<ChatScreen> {
       SafeArea(child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
         child: Row(children: [
+          IconButton(tooltip: 'إرفاق ملف', onPressed: busy || loading ? null : chooseFile, icon: const Icon(Icons.attach_file)),
           IconButton(tooltip: 'إرفاق صورة', onPressed: busy || loading ? null : chooseImage,
             icon: const Icon(Icons.image_outlined)),
           Expanded(child: TextField(controller: input, minLines: 1, maxLines: 5,
