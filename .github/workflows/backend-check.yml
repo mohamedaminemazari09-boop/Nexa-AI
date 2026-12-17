@@ -32,6 +32,34 @@ jobs:
         env:
           APP_ENV: development
         run: python -c "from app.main import app; print(app.title, app.version)"
+      - name: Test message attachment validation
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          import base64
+          from pydantic import ValidationError
+          from app.schemas import MessageIn
+          from app.file_service import extract_file_text
+
+          encoded = base64.b64encode("مرحبا من Nexa AI".encode()).decode()
+          payload = "data:application/octet-stream;base64," + encoded
+          msg = MessageIn(content="حلل الملف", file_data_url=payload, file_name="وثيقة عربية.txt")
+          assert extract_file_text(msg.file_data_url, msg.file_name) == "مرحبا من Nexa AI"
+
+          for kwargs in (
+              {"file_data_url": payload},
+              {"file_name": "document.exe"},
+              {"file_data_url": payload, "file_name": "../document.txt"},
+              {"file_data_url": "data:text/plain;base64," + encoded, "file_name": "document.txt"},
+          ):
+              try:
+                  MessageIn(content="اختبار", **kwargs)
+              except ValidationError:
+                  pass
+              else:
+                  raise AssertionError(f"Invalid attachment was accepted: {kwargs}")
+          print("Attachment validation checks passed.")
+          PY
       - name: Verify database migrations
         working-directory: backend
         env:
