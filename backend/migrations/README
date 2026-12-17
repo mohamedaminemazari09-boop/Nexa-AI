@@ -1,0 +1,1 @@
+Alembic database migrations for Nexa AI. Run from the backend directory with: alembic upgrade head
