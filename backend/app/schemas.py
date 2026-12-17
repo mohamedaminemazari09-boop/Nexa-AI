@@ -12,6 +12,7 @@ class LoginIn(BaseModel):
 class UserOut(BaseModel):
     id: int
     email: EmailStr
+    role: str = "user"
     class Config: from_attributes = True
 
 class TokenOut(BaseModel):

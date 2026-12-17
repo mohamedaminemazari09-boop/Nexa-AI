@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import String, DateTime, ForeignKey, Text, Boolean, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
+from .config import settings
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -15,6 +16,12 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     conversations: Mapped[list["Conversation"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     memories: Mapped[list["UserMemory"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+
+    @property
+    def role(self) -> str:
+        # A user cannot grant this role through chat or profile input.
+        founder_email = settings.founder_email.strip().casefold()
+        return "founder" if founder_email and self.email.casefold() == founder_email else "user"
 
 class Conversation(Base):
     __tablename__ = "conversations"

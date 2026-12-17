@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model: str = ""
     ai_base_url: str = ""
+    # Set this only to the verified account email of the app's founder.
+    founder_email: str = ""
     cors_origins: str = "http://localhost:3000"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

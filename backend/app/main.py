@@ -107,7 +107,7 @@ async def send_message(conversation_id: int, data: MessageIn, user: User = Depen
     recent = list(result.all())
     history = [{"role": m.role, "content": m.content} for m in reversed(recent)]
     try:
-        answer = await generate_reply(history)
+        answer = await generate_reply(history, user_role=user.role)
     except HTTPException:
         await db.rollback()
         raise
