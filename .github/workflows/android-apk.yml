@@ -65,7 +65,7 @@ jobs:
           }
           """
           if "setter?.invoke(androidExtension, 36)" not in content:
-              path.write_text(content + "\\n" + block)
+              path.write_text(content + "\n" + block)
           PY
       - name: Configure microphone permission
         working-directory: frontend
@@ -74,8 +74,8 @@ jobs:
           from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
           content = path.read_text()
-          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n'
-          query = '    <queries>\\n        <intent>\\n            <action android:name="android.speech.RecognitionService" />\\n        </intent>\\n    </queries>\\n'
+          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+          query = '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService" />\n        </intent>\n    </queries>\n'
           if "android.permission.RECORD_AUDIO" not in content:
               content = content.replace("<application", permission + "<application", 1)
           if "<queries>" not in content:
