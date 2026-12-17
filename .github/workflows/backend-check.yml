@@ -36,5 +36,5 @@ jobs:
         working-directory: backend
         env:
           APP_ENV: development
-          DATABASE_URL: sqlite:///./migration_test.db
+          DATABASE_URL: sqlite+aiosqlite:///./migration_test.db
         run: alembic upgrade head && alembic downgrade base
