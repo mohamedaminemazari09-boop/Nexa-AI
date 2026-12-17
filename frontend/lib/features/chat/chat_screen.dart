@@ -139,7 +139,7 @@ class _ChatScreenState extends State<ChatScreen> {
     appBar: AppBar(title: const Text('Nexa AI'), actions: [
       IconButton(tooltip: 'محادثة جديدة', icon: const Icon(Icons.add_comment_outlined),
         onPressed: busy ? null : () => setState(() {
-          conversationId = null; messages.clear(); error = null; selectedImage = null;
+          conversationId = null; messages.clear(); error = null; selectedImage = null; selectedFile = null;
         })),
       IconButton(tooltip: 'الإحساس الذكي', icon: const Icon(Icons.sensors_rounded),
         onPressed: () => Navigator.of(context).push(
@@ -159,7 +159,7 @@ class _ChatScreenState extends State<ChatScreen> {
       Expanded(child: loading
         ? const Center(child: CircularProgressIndicator())
         : messages.isEmpty
-          ? const Center(child: Text('مرحباً بك في Nexa AI\nاكتب رسالة أو أرفق صورة للبدء', textAlign: TextAlign.center))
+          ? const Center(child: Text('مرحباً بك في Nexa AI\nاكتب رسالة أو أرفق صورة أو ملفاً للبدء', textAlign: TextAlign.center))
           : ListView.builder(
               padding: const EdgeInsets.all(16), itemCount: messages.length,
               itemBuilder: (context, index) {
