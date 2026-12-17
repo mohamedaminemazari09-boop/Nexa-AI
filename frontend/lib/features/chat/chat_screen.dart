@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../memory/memory_screen.dart';
 import '../auth/auth_screen.dart';
 import '../sense/nexa_sense_screen.dart';
+import '../family/family_screen.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -144,6 +145,9 @@ class _ChatScreenState extends State<ChatScreen> {
       IconButton(tooltip: 'الإحساس الذكي', icon: const Icon(Icons.sensors_rounded),
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const NexaSenseScreen()))),
+      IconButton(tooltip: 'شجرة العائلة', icon: const Icon(Icons.account_tree_outlined),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const FamilyScreen()))),
       IconButton(tooltip: 'الذاكرة', icon: const Icon(Icons.psychology_alt_outlined),
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const MemoryScreen()))),
