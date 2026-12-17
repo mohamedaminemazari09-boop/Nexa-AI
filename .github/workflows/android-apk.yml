@@ -57,6 +57,25 @@ jobs:
       - name: Resolve Flutter packages
         working-directory: frontend
         run: flutter pub get
+      - name: Patch Android plugin compile SDK
+        working-directory: frontend
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          if not cache.exists():
+              raise SystemExit("Pub cache directory was not found")
+          changed = []
+          for path in cache.glob("*/android/build.gradle*"):
+              content = path.read_text()
+              updated = content.replace("flutter.compileSdkVersion", "36")
+              updated = re.sub(r"(compileSdkVersion\\s+|compileSdk\\s*=\\s*)34\\b", r"\\g<1>36", updated)
+              if updated != content:
+                  path.write_text(updated)
+                  changed.append(str(path))
+          print("Patched plugin Gradle files:", changed)
+          PY
       - name: Build release APK
         working-directory: frontend
         run: flutter build apk --release --dart-define=NexaAI_API_URL="https://nexaai-api-is7e.onrender.com"
