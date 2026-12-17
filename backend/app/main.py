@@ -18,9 +18,10 @@ bearer = HTTPBearer(auto_error=False)
 
 @app.on_event("startup")
 async def startup():
-    # Development convenience only. Use Alembic migrations for production deployments.
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    # Production schema changes are applied by Alembic during deployment.
+    if settings.app_env.lower() != "production":
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
 
 @app.get("/api/health")
 async def health(db: AsyncSession = Depends(get_db)):
