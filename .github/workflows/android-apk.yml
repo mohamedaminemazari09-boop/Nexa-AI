@@ -24,6 +24,21 @@ jobs:
       - name: Generate Android project files
         working-directory: frontend
         run: flutter create . --platforms=android --org com.nexa_ai --project-name nexa_ai
+      - name: Set Android compile SDK
+        working-directory: frontend
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+          content = content.replace(
+              "compileSdk = flutter.compileSdkVersion",
+              "compileSdk = 36",
+          )
+          path.write_text(content)
+          if "compileSdk = 36" not in content:
+              raise SystemExit("Could not set Android compile SDK to 36")
+          PY
       - name: Configure microphone permission
         working-directory: frontend
         run: |
