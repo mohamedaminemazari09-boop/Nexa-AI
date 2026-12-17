@@ -40,24 +40,33 @@ class _NexaAILogoPainter extends CustomPainter {
       );
     }
 
+    final gradient = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFF2878FF),
+        Color(0xFF536BFF),
+        Color(0xFF7657F5),
+        Color(0xFF9855E8),
+      ],
+      stops: [0, .38, .72, 1],
+    );
+
+    // A clear circular frame around the interwoven Nexa AI symbol.
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.6
+      ..shader = gradient.createShader(const Rect.fromLTWH(3, 3, 94, 94));
+    canvas.drawCircle(const Offset(50, 50), 46, ring);
+
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xFF2878FF),
-          Color(0xFF536BFF),
-          Color(0xFF7657F5),
-          Color(0xFF9855E8),
-        ],
-        stops: [0, .38, .72, 1],
-      ).createShader(const Rect.fromLTWH(10, 10, 80, 80));
+      ..shader = gradient.createShader(const Rect.fromLTWH(10, 10, 80, 80));
 
-    // Six curved interlocking loops, arranged as a compact woven knot.
+    // Six interwoven curved arms inside the circular frame.
     final loop = Path()
       ..moveTo(0, -34)
       ..cubicTo(13, -34, 22, -25, 22, -13)
