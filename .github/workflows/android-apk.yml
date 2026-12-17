@@ -67,14 +67,22 @@ jobs:
           if not cache.exists():
               raise SystemExit("Pub cache directory was not found")
           changed = []
-          for path in cache.glob("*/android/build.gradle*"):
+          for path in cache.rglob("build.gradle*"):
               content = path.read_text()
               updated = content.replace("flutter.compileSdkVersion", "36")
-              updated = re.sub(r"(compileSdkVersion\s+|compileSdk\s*=\s*)(?:3[0-5])\b", r"\g<1>36", updated)
+              updated = re.sub(
+                  r"(compileSdkVersion\\s+|compileSdk\\s*=\\s*)(?:3[0-9]|[0-9]{2,})\\b",
+                  r"\\g<1>36",
+                  updated,
+              )
               if updated != content:
                   path.write_text(updated)
                   changed.append(str(path))
           print("Patched plugin Gradle files:", changed)
+          file_picker = [str(p) for p in cache.rglob("build.gradle*") if "file_picker" in str(p)]
+          print("file_picker Gradle files:", file_picker)
+          if not any("file_picker" in p for p in changed):
+              raise SystemExit("file_picker compileSdk was not patched")
           PY
       - name: Build release APK
         working-directory: frontend
