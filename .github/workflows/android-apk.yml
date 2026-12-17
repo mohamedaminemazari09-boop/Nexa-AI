@@ -39,6 +39,34 @@ jobs:
           if "compileSdk = 36" not in content:
               raise SystemExit("Could not set Android compile SDK to 36")
           PY
+      - name: Set compile SDK for all Android modules
+        working-directory: frontend
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("android/build.gradle")
+          content = path.read_text()
+          marker = 'tasks.register("clean"'
+          block = """
+          subprojects {
+              afterEvaluate { project ->
+                  def androidExtension = project.extensions.findByName("android")
+                  if (androidExtension != null) {
+                      androidExtension.compileSdkVersion(36)
+                  }
+              }
+          }
+
+          """
+          if "androidExtension.compileSdkVersion(36)" not in content:
+              if marker in content:
+                  content = content.replace(marker, block + marker, 1)
+              else:
+                  content += "\n" + block
+              path.write_text(content)
+          if "androidExtension.compileSdkVersion(36)" not in path.read_text():
+              raise SystemExit("Could not apply compile SDK override to Android subprojects")
+          PY
       - name: Configure microphone permission
         working-directory: frontend
         run: |
