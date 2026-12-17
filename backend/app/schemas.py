@@ -1,5 +1,5 @@
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 class RegisterIn(BaseModel):
     email: EmailStr
@@ -42,6 +42,30 @@ class MessageIn(BaseModel):
         if value is not None and not value.startswith(("data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
             raise ValueError("Only JPEG, PNG, and WebP images are supported.")
         return value
+
+    @field_validator("file_data_url")
+    @classmethod
+    def validate_file_data_url(cls, value):
+        if value is not None and not value.startswith("data:application/octet-stream;base64,"):
+            raise ValueError("Invalid file data format.")
+        return value
+
+    @field_validator("file_name")
+    @classmethod
+    def validate_file_name(cls, value):
+        if value is not None:
+            import re
+            if not re.fullmatch(r"[A-Za-z0-9 _.-]{1,180}", value) or "." not in value:
+                raise ValueError("Invalid file name.")
+            if value.rsplit(".", 1)[-1].lower() not in {"txt", "md", "csv", "json", "xml", "pdf", "docx", "xlsx"}:
+                raise ValueError("Unsupported file extension.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_file_pair(self):
+        if (self.file_data_url is None) != (self.file_name is None):
+            raise ValueError("File data and file name must be provided together.")
+        return self
 
 class MessageOut(BaseModel):
     id: int
