@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -144,7 +143,7 @@ class _ChatScreenState extends State<ChatScreen> {
       await _ensureConversation(token);
       String? imageDataUrl;
       if (imageToSend != null) {
-        final bytes = await File(imageToSend.path).readAsBytes();
+        final bytes = await imageToSend.readAsBytes();
         final extension = imageToSend.name.toLowerCase().split('.').last;
         final mime = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
         imageDataUrl = 'data:$mime;base64,${base64Encode(bytes)}';
