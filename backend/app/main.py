@@ -142,8 +142,22 @@ async def send_message(conversation_id: int, data: MessageIn, user: User = Depen
     result = await db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(desc(Message.created_at)).limit(30))
     recent = list(result.all())
     history = [{"role": m.role, "content": m.content} for m in reversed(recent)]
+    family_result = await db.scalars(
+        select(FamilyMember).where(FamilyMember.owner_user_id == user.id).order_by(FamilyMember.id)
+    )
+    family_records = list(family_result.all())
+    family_context = "\\n".join(
+        f"- Name: {member.name}; relationship to account holder: {member.relationship_to_owner}"
+        + (f"; age: {member.age_years}" if member.age_years is not None else "")
+        for member in family_records
+    )
     try:
-        answer = await generate_reply(history, user_role=user.role, image_data_url=data.image_data_url)
+        answer = await generate_reply(
+            history,
+            user_role=user.role,
+            image_data_url=data.image_data_url,
+            family_context=family_context,
+        )
     except HTTPException:
         await db.rollback()
         raise
