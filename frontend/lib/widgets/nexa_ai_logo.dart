@@ -30,7 +30,7 @@ class _NexaAILogoPainter extends CustomPainter {
     }
     final shader = const LinearGradient(
       begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF62D8FF), Color(0xFF70B8FF), Color(0xFF9A75FF), Color(0xFFC16BFF)],
+      colors: [Color(0xFF2878FF), Color(0xFF536BFF), Color(0xFF7657F5), Color(0xFF9855E8)],
       stops: [0, .38, .72, 1],
     ).createShader(const Rect.fromLTWH(12, 12, 76, 76));
     final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 5.2
