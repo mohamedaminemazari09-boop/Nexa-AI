@@ -10,7 +10,7 @@ services:
     runtime: python
     plan: free
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
@@ -27,4 +27,4 @@ services:
       - key: AI_MODEL
         sync: false
       - key: CORS_ORIGINS
-        value: http://localhost:3000
+        value: ''
