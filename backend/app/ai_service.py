@@ -6,7 +6,12 @@ from .config import settings
 async def generate_reply(history: list[dict[str, str]]) -> str:
     if not settings.ai_api_key or not settings.ai_model:
         raise HTTPException(status_code=503, detail="AI provider is not configured. Set AI_API_KEY and AI_MODEL.")
-    client = AsyncOpenAI(api_key=settings.ai_api_key, timeout=45.0, max_retries=1)
+    client = AsyncOpenAI(
+        api_key=settings.ai_api_key,
+        base_url=settings.ai_base_url or None,
+        timeout=45.0,
+        max_retries=1,
+    )
     try:
         result = await client.chat.completions.create(
             model=settings.ai_model,
