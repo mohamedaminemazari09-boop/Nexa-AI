@@ -60,6 +60,7 @@ async def create_family_member(data: FamilyMemberIn, user: User = Depends(curren
         name=data.name.strip(),
         relationship_to_owner=data.relationship_to_owner.strip(),
         age_years=data.age_years,
+        notes=data.notes.strip() if data.notes else None,
     )
     db.add(item)
     await db.commit()
@@ -149,6 +150,7 @@ async def send_message(conversation_id: int, data: MessageIn, user: User = Depen
     family_context = "\n".join(
         f"- Name: {member.name}; relationship to account holder: {member.relationship_to_owner}"
         + (f"; age: {member.age_years}" if member.age_years is not None else "")
+        + (f"; details: {member.notes}" if member.notes else "")
         for member in family_records
     )
     memory_result = await db.scalars(
